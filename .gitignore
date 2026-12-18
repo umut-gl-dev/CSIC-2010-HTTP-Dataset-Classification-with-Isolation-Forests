@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data & trained artifacts
+data/*.txt
+data/*.log
+models/*.joblib
+models/*.pkl
+outputs/*.log
+
