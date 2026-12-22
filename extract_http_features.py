@@ -43,7 +43,58 @@ def _fully_unquote(text: str, max_passes: int = 2) -> str:
     return result
 
 
-def _extract_single_request_features(request: dict) -> dict:
+def fit_context_reference(requests: list[dict]) -> dict:
+    """
+    Yalnızca eğitim verisinden (normal trafik) path ve parametre referans
+    istatistiklerini öğrenir. Test verisinden hiçbir bilgi alınmaz.
+    """
+    path_counts: Counter[str] = Counter()
+    path_url_lens: dict[str, list[int]] = {}
+    path_body_lens: dict[str, list[int]] = {}
+    path_params: dict[str, set[str]] = {}
+    all_url_lens: list[int] = []
+    all_body_lens: list[int] = []
+
+    for req in requests:
+        path = req.get("path") or ""
+        url_len = len(req.get("url") or "")
+        body_len = len(req.get("body") or "")
+        req_params = (req.get("all_params") or {}).keys()
+
+        path_counts[path] += 1
+        path_url_lens.setdefault(path, []).append(url_len)
+        path_body_lens.setdefault(path, []).append(body_len)
+        path_params.setdefault(path, set()).update(req_params)
+        all_url_lens.append(url_len)
+        all_body_lens.append(body_len)
+
+    def _mean_std(values: list[int]) -> tuple[float, float]:
+        if not values:
+            return 0.0, 1.0
+        mean = sum(values) / len(values)
+        var = sum((v - mean) ** 2 for v in values) / len(values)
+        return mean, math.sqrt(var)
+
+    global_url_mean, global_url_std = _mean_std(all_url_lens)
+    global_body_mean, global_body_std = _mean_std(all_body_lens)
+
+    path_url_stats = {p: _mean_std(vals) for p, vals in path_url_lens.items()}
+    path_body_stats = {p: _mean_std(vals) for p, vals in path_body_lens.items()}
+
+    return {
+        "path_counts": path_counts,
+        "path_url_stats": path_url_stats,
+        "path_body_stats": path_body_stats,
+        "path_params": path_params,
+        "global_url_stats": (global_url_mean, global_url_std),
+        "global_body_stats": (global_body_mean, global_body_std),
+    }
+
+
+def _extract_single_request_features(
+    request: dict,
+    context: dict | None = None,
+) -> dict:
     method = (request.get("method") or "").upper()
     url = request.get("url") or ""
     path = request.get("path") or ""
@@ -79,7 +130,7 @@ def _extract_single_request_features(request: dict) -> dict:
     special_char_count = sum(ch in _SPECIAL_CHARS for ch in combined_decoded)
     combined_decoded_len = len(combined_decoded)
 
-    return {
+    features = {
         # Metot özelliği: method_get ve method_post birbirinin tersi olduğu için tek sütun yeterli
         "is_post": int(method == "POST"),
         # Yapı ve başlık (header) özellikleri
@@ -120,7 +171,28 @@ def _extract_single_request_features(request: dict) -> dict:
         "body_entropy": _shannon_entropy(body),
     }
 
+    # Bağlamsal referans özellikleri (yalnızca normal eğitim verisinden öğrenilir)
+    if context is not None:
+        path_count = context["path_counts"].get(path, 0)
+        url_mean, url_std = context["path_url_stats"].get(
+            path, context["global_url_stats"]
+        )
+        body_mean, body_std = context["path_body_stats"].get(
+            path, context["global_body_stats"]
+        )
 
-def extract_http_features(requests: list[dict]) -> list[dict]:
+        # Bilinmeyen path için frekans 0 olur; nadir ve yeni path'leri Isolation Forest ayırabilir
+        features["path_log_freq"] = math.log1p(path_count)
+        # Path'in normal uzunluk dağılımından ne kadar saptığı (z-score)
+        features["url_len_zscore"] = abs(url_length - url_mean) / max(url_std, 1.0)
+        features["body_len_zscore"] = abs(body_length - body_mean) / max(body_std, 1.0)
+
+    return features
+
+
+def extract_http_features(
+    requests: list[dict],
+    context: dict | None = None,
+) -> list[dict]:
     """Extract numerical features from parse_http_request output."""
-    return [_extract_single_request_features(req) for req in requests]
+    return [_extract_single_request_features(req, context=context) for req in requests]
