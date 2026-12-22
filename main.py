@@ -49,8 +49,17 @@ def main():
 
     tn, fp, fn, tp =confusion_matrix(y_true_binary, y_prediction_binary).ravel()
 
+    accuracy = accuracy_score(y_true_binary, y_prediction_binary)
     f1 = f1_score(y_true_binary, y_prediction_binary, zero_division=0)
-    print(f1)
+    precision = precision_score(y_true_binary, y_prediction_binary, zero_division=0)
+    recall = recall_score(y_true_binary, y_prediction_binary, zero_division=0)
+    roc_auc = roc_auc_score(y_true_binary, anomaly_scores)
+
+    print("accuracy: ", accuracy)
+    print("f1: ", f1)
+    print("precision: ", precision)
+    print("recall: ", recall)
+    print("roc_auc: ", roc_auc)
 
     return
 

@@ -9,10 +9,10 @@ def _to_dataframe(features) -> pd.DataFrame:
 
 
 def build_isolation_forest(
-    n_estimators: int = 200, # karar ağacı sayısı
-    max_samples: str | int | float = "auto", # her ağacın eğitimi için kullanılacak örnek sayısı
-    contamination: str | float = "auto", # veri içerisinde beklenen anomali oranı
-    random_state: int = 42, # rastgele bölmeler için seed
+    n_estimators: int = 370, # karar ağacı sayısı
+    max_samples: str | int | float = 1024, # her ağacın eğitimi için kullanılacak örnek sayısı
+    contamination: str | float = 0.24, # veri içerisinde beklenen anomali oranı
+    random_state: int = 123, # rastgele bölmeler için seed
     n_jobs: int = -1, # işlem için mevcut tüm CPU çekirdeklerini kullan
 ) -> IsolationForest:
     """Create a scikit-learn IsolationForest model with given hyperparameters."""

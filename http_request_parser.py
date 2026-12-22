@@ -65,6 +65,8 @@ def parse_http_request(file_path):
             "method": method,
             "url": url,
             "path": parsed_url.path,
+            # Tekrar urlparse() çağrısını önlemek için query string doğrudan eklenir
+            "query": parsed_url.query,
             "protocol": protocol,
             "host": headers.get("Host"),
             "user_agent": headers.get("User-Agent"),
