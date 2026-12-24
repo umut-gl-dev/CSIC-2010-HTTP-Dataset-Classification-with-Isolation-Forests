@@ -27,6 +27,17 @@
      - `contamination = 0.20`
      - `random_state = 42`
 
+5. **Genel (Ezbersiz) Oran/Fark Özellikleri ve Alt Uzay İyileştirmesi**
+   - `extract_http_features.py` dosyasına 3 yeni genel özellik eklendi (27 → **30 aktif özellik**):
+     - `header_length`: `max(raw_request_length - body_length - url_length, 0)`
+     - `url_special_char_ratio`: `url_special_char_count / url_length`
+     - `param_value_len_spread`: `param_value_max_length - param_value_avg_length`
+   - `analyze_features.py` ile eğitim verisinde varyans ve korelasyon analizi eklendi.
+   - 3 farklı seed ortalamasıyla yapılan `max_features` taraması ve `contamination` ayarı sonrası `isolation_forest_model.py` güncellendi:
+     - `n_estimators = 600`
+     - `max_features = 0.25`
+     - `contamination = 0.22`
+
 ## Metrik Gelişimi
 
 | Aşama | Accuracy | F1 | Precision | Recall | ROC-AUC | FP | TP |
@@ -34,9 +45,18 @@
 | Önce (24 özellik, düzeltme sonrası) | `0.7319` | `0.6801` | `0.6664` | `0.6944` | `0.8102` | `8714` | `17405` |
 | + Hibrit Kurallar | `0.7322` | `0.6806` | `0.6666` | `0.6951` | `0.8132` | `8714` | `17423` |
 | + Bağlamsal Referans (27 özellik) | `0.7496` | `0.7071` | `0.6801` | `0.7362` | `0.8412` | `8678` | `18453` |
-| **+ Hiperparametre Opt. (Hibrit)** | **`0.8008`** | **`0.7683`** | **`0.7351`** | **`0.8047`** | **`0.8650`** | **`7269`** | **`20169`** |
+| + İlk Hiperparametre Opt. (Hibrit) | `0.8008` | `0.7683` | `0.7351` | `0.8047` | `0.8650` | `7269` | `20169` |
+| + 3 Yeni Özellik (`n=300`, `mf=1.00`, `c=0.20`) | `0.8081` | `0.7718` | `0.7541` | `0.7902` | `0.8653` | `6458` | `19807` |
+| **+ `n=600`, `mf=0.25`, `c=0.22` (Hibrit)** | **`0.8044`** | **`0.7748`** | **`0.7345`** | **`0.8198`** | **`0.8801`** | **`7426`** | **`20549`** |
 
-**Toplam kazanç:** `F1` `+0.0882`, `ROC-AUC` `+0.0548`, `TP` `+2.764`, `FP` `-1.445`.
+**Toplam kazanç:** `F1` `+0.0947`, `ROC-AUC` `+0.0699`, `TP` `+3.144`, `FP` `-1.288`.
+
+## Elenen Denemeler (Notlar)
+
+- **`unknown_param` / `unknown_path` (beyaz liste):** Eğitimde hep `0` olduğu için Isolation Forest'a özellik olarak eklendiğinde F1 düştü (`0.7683 → 0.7505`); gerçek dünyada genellemediği için kural olarak da eklenmedi.
+- **Yüksek korelasyonlu sütunları (`header_count`, `has_content_type`, `sql_keyword_count`) silmek:** Normalde `is_post` ile ilişkili olsalar da saldırıda bu ilişki bozulduğu için silmek F1'i düşürdü (`0.7683 → 0.7618`).
+- **`GET` / `POST` ayrı modelleri:** `POST` eğitim kümesi küçük kaldığı için (`8.000` istek) toplam F1 düştü (`0.7683 → 0.7378`, z-score kalibrasyonuyla dahi).
+- **Alternatif model karşılaştırması (LOF):** Isolation Forest zorunluluğu nedeniyle projeye dahil edilmedi (yalnızca gözlem olarak not edildi).
 
 ## İlgili Commit'ler
 

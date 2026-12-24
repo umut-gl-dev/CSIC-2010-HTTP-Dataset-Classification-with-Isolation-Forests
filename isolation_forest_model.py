@@ -9,10 +9,10 @@ def _to_dataframe(features) -> pd.DataFrame:
 
 
 def build_isolation_forest(
-    n_estimators: int = 300,  # karar ağacı sayısı
+    n_estimators: int = 600,  # karar ağacı sayısı
     max_samples: str | int | float = 16384,  # her ağacın eğitimi için kullanılacak örnek sayısı
-    max_features: int | float = 1.0,  # her ağaçta kullanılacak özellik oranı
-    contamination: str | float = 0.20,  # veri içerisinde beklenen anomali oranı
+    max_features: int | float = 0.25,  # her ağaçta kullanılacak özellik oranı
+    contamination: str | float = 0.22,  # veri içerisinde beklenen anomali oranı
     random_state: int = 42,  # rastgele bölmeler için seed
     n_jobs: int = -1,  # işlem için mevcut tüm CPU çekirdeklerini kullan
 ) -> IsolationForest:

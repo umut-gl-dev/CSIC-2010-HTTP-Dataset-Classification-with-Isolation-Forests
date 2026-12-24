@@ -125,8 +125,16 @@ def _extract_single_request_features(
 
     url_length = len(url)
     body_length = len(body)
+    raw_request_length = len(raw_request)
     digit_count = sum(ch.isdigit() for ch in url)
     path_segments = [seg for seg in path.split("/") if seg]
+    url_special_char_count = len(_URL_SPECIAL_CHAR_RE.findall(url))
+    param_value_max_length = max((len(v) for v in param_values), default=0)
+    param_value_avg_length = (
+        sum(len(v) for v in param_values) / len(param_values)
+        if param_values
+        else 0.0
+    )
     special_char_count = sum(ch in _SPECIAL_CHARS for ch in combined_decoded)
     combined_decoded_len = len(combined_decoded)
 
@@ -137,7 +145,8 @@ def _extract_single_request_features(
         "header_count": _safe_int(request.get("header_count")),
         "has_content_type": int(bool(content_type)),
         "body_length": body_length,
-        "raw_request_length": len(raw_request),
+        "raw_request_length": raw_request_length,
+        "header_length": max(raw_request_length - body_length - url_length, 0),
         # URL ve path özellikleri
         "url_length": url_length,
         "path_length": len(path),
@@ -145,18 +154,18 @@ def _extract_single_request_features(
         "query_length": len(query),
         "url_entropy": _shannon_entropy(url),
         "url_digit_ratio": (digit_count / url_length) if url_length else 0.0,
-        "url_special_char_count": len(_URL_SPECIAL_CHAR_RE.findall(url)),
+        "url_special_char_count": url_special_char_count,
+        "url_special_char_ratio": (
+            url_special_char_count / url_length if url_length else 0.0
+        ),
         "url_encoded_char_count": len(_PERCENT_ENCODING_RE.findall(url)),
         # Parametre özellikleri (toplam sayı doğrusal tekrarlı olduğu için çıkarıldı)
         "query_param_count": len(query_params),
         "body_param_count": len(body_params),
         "param_key_max_length": max((len(k) for k in param_keys), default=0),
-        "param_value_max_length": max((len(v) for v in param_values), default=0),
-        "param_value_avg_length": (
-            sum(len(v) for v in param_values) / len(param_values)
-            if param_values
-            else 0.0
-        ),
+        "param_value_max_length": param_value_max_length,
+        "param_value_avg_length": param_value_avg_length,
+        "param_value_len_spread": param_value_max_length - param_value_avg_length,
         "param_values_entropy": _shannon_entropy(concatenated_param_values),
         # Payload ve anomali göstergesi özellikleri
         "special_char_count": special_char_count,
