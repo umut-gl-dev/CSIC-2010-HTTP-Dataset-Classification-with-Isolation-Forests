@@ -52,7 +52,7 @@ DIR_SCAN_SCENARIOS = [
 
 # Tarayıcı benzeri standart başlıklar (CSIC 2010 normal trafik yapısıyla uyumlu)
 DEFAULT_BROWSER_HEADERS = {
-    "Host": f"{HOST}:{PORT}",
+    "Host": "localhost:8080",
     "User-Agent": "Mozilla/5.0 (compatible; Konqueror/3.5; Linux) KHTML/3.5.8 (like Gecko)",
     "Pragma": "no-cache",
     "Cache-control": "no-cache",
@@ -68,7 +68,7 @@ DEFAULT_BROWSER_HEADERS = {
 def load_normal_samples(count: int = NORMAL_SAMPLE_COUNT) -> list[tuple[str, str, str, dict]]:
     """normalTrafficTest.txt içinden farklı sayfalardan rastgele (tekrarlanabilir) normal istekler alır."""
     requests = parse_http_request("data/normalTrafficTest.txt")
-    chosen = random.Random(42).sample(requests, min(count, len(requests)))
+    chosen = random.sample(requests, min(count, len(requests)))
     samples = []
     for req in chosen:
         parsed = urlparse(req["url"])
