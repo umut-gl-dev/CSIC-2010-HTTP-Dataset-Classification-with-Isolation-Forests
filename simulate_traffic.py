@@ -16,7 +16,7 @@ from http_request_parser import parse_http_request
 
 HOST = "127.0.0.1"
 PORT = 5000
-NORMAL_SAMPLE_COUNT = 25
+NORMAL_SAMPLE_COUNT = 1000
 
 
 # Kontrollü yerel test senaryoları (yalnızca 127.0.0.1:5000 sunucusuna gider)
@@ -65,25 +65,31 @@ DEFAULT_BROWSER_HEADERS = {
 }
 
 
-def load_normal_samples(count: int = NORMAL_SAMPLE_COUNT) -> list[tuple[str, str, str, dict]]:
-    """normalTrafficTest.txt içinden farklı sayfalardan rastgele (tekrarlanabilir) normal istekler alır."""
-    requests = parse_http_request("data/normalTrafficTest.txt")
-    chosen = random.sample(requests, min(count, len(requests)))
-    samples = []
-    for req in chosen:
-        parsed = urlparse(req["url"])
-        raw_path = parsed.path
-        if parsed.query:
-            raw_path = f"{raw_path}?{parsed.query}"
-        headers = dict(DEFAULT_BROWSER_HEADERS)
-        if req.get("user_agent"):
-            headers["User-Agent"] = req["user_agent"]
-        if req.get("cookie"):
-            headers["Cookie"] = req["cookie"]
-        if req.get("content_type"):
-            headers["Content-Type"] = req["content_type"]
-        samples.append((req["method"], raw_path, req.get("body") or "", headers))
-    return samples
+def _build_sample(req: dict) -> tuple[str, str, str, dict]:
+    parsed = urlparse(req["url"])
+    raw_path = parsed.path
+    if parsed.query:
+        raw_path = f"{raw_path}?{parsed.query}"
+    headers = dict(DEFAULT_BROWSER_HEADERS)
+    if req.get("user_agent"):
+        headers["User-Agent"] = req["user_agent"]
+    if req.get("cookie"):
+        headers["Cookie"] = req["cookie"]
+    if req.get("content_type"):
+        headers["Content-Type"] = req["content_type"]
+    return (req["method"], raw_path, req.get("body") or "", headers)
+
+
+def load_normal_samples(
+    count: int = NORMAL_SAMPLE_COUNT,
+) -> tuple[list[tuple[str, str, str, dict]], list[tuple[str, str, str, dict]]]:
+    """normalTrafficTest.txt ve anomalousTrafficTest.txt içindeki tüm test verilerini yükler."""
+    normal_requests = parse_http_request("data/normalTrafficTest.txt")
+    anomalous_requests = parse_http_request("data/anomalousTrafficTest.txt")
+
+    normal_samples = [_build_sample(req) for req in normal_requests]
+    anomalous_samples = [_build_sample(req) for req in anomalous_requests]
+    return normal_samples, anomalous_samples
 
 
 def send_http_request(
@@ -108,13 +114,14 @@ def send_http_request(
 
 
 def main() -> None:
-    normal_samples = load_normal_samples()
+    normal_samples, anomalous_samples = load_normal_samples()
 
     scenario_groups = [
         ("Normal", 0, normal_samples),
-        ("SQL Injection", 1, [(m, p, b, None) for m, p, b in SQLI_SCENARIOS]),
-        ("XSS", 1, [(m, p, b, None) for m, p, b in XSS_SCENARIOS]),
-        ("Dizin Tarama", 1, [(m, p, b, None) for m, p, b in DIR_SCAN_SCENARIOS]),
+        ("Anomalous", 1, anomalous_samples),
+        #("SQL Injection", 1, [(m, p, b, None) for m, p, b in SQLI_SCENARIOS]),
+        #("XSS", 1, [(m, p, b, None) for m, p, b in XSS_SCENARIOS]),
+        #("Dizin Tarama", 1, [(m, p, b, None) for m, p, b in DIR_SCAN_SCENARIOS]),
     ]
 
     y_true = []
