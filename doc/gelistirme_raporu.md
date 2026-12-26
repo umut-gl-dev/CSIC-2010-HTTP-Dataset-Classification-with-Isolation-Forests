@@ -58,6 +58,15 @@
 - **`GET` / `POST` ayrı modelleri:** `POST` eğitim kümesi küçük kaldığı için (`8.000` istek) toplam F1 düştü (`0.7683 → 0.7378`, z-score kalibrasyonuyla dahi).
 - **Alternatif model karşılaştırması (LOF):** Isolation Forest zorunluluğu nedeniyle projeye dahil edilmedi (yalnızca gözlem olarak not edildi).
 
+## Ek Değerlendirme ve Canlı Simülasyon Notları
+
+- **False Positive Oranı (`FPR = FP / (FP + TN)`):** CSIC 2010 testinde düz Isolation Forest için `7426 / 36000 = %20.63`.
+- **Ölçekleme Gerekçesi:** Isolation Forest ağaç tabanlı (eksen kesimli) bir algoritma olduğu için özellik ölçeğine duyarsızdır; bu nedenle `StandardScaler` uygulanmamıştır.
+- **Uçtan Uca Canlı Simülasyon (`server.py` + `simulate_traffic.py`):**
+  - Model `models/isolation_forest.joblib` dosyasına kaydedilir (`save_model` / `load_model`).
+  - `server.py` gerçek HTTP isteklerini (`127.0.0.1:5000`) karşılar, bilinen yollar için `200`, bilinmeyen/dizin tarama yolları için `404` durum kodu döndürür, tüm kayıtları `logs/access.log` dosyasına yazar ve **düz Isolation Forest** ile anlık anomali tespiti yapar.
+  - Kontrollü test senaryoları: `SQL Injection: 6/6`, `XSS: 6/6`, `Dizin Tarama: 8/8`, `Normal (25 örnek): FP=15/25`, `Recall=1.0000`, `F1=0.7273`, `ROC-AUC=0.8780`.
+
 ## İlgili Commit'ler
 
 - `3537bae` — `Ölü özellikler kaldırıldı, roc_auc düzeltildi, README sıfırlandı ve rapor eklendi`

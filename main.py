@@ -13,7 +13,8 @@ from http_request_parser import parse_http_request
 from extract_http_features import extract_http_features, fit_context_reference
 from isolation_forest_model import (
     train_isolation_forest,
-    predict_anomalies
+    predict_anomalies,
+    save_model,
 )
 from rule_detector import predict_rule_anomalies
 
@@ -42,6 +43,8 @@ def main():
     anomalous_test_features = extract_http_features(anomalous_test_requests, context=context)
 
     model = train_isolation_forest(train_features)
+    saved_path = save_model(model, "models/isolation_forest.joblib", context=context)
+    print(f"Model kaydedildi: {saved_path}")
 
     normal_predictions, normal_scores = predict_anomalies(
         model, normal_test_features

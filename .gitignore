@@ -230,4 +230,5 @@ data/*.log
 models/*.joblib
 models/*.pkl
 outputs/*.log
+logs/*.log
 

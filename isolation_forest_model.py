@@ -1,3 +1,6 @@
+from pathlib import Path
+
+import joblib
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
@@ -12,7 +15,7 @@ def build_isolation_forest(
     n_estimators: int = 600,  # karar ağacı sayısı
     max_samples: str | int | float = 16384,  # her ağacın eğitimi için kullanılacak örnek sayısı
     max_features: int | float = 0.25,  # her ağaçta kullanılacak özellik oranı
-    contamination: str | float = 0.22,  # veri içerisinde beklenen anomali oranı
+    contamination: str | float = 0.05,  # veri içerisinde beklenen anomali oranı
     random_state: int = 42,  # rastgele bölmeler için seed
     n_jobs: int = -1,  # işlem için mevcut tüm CPU çekirdeklerini kullan
 ) -> IsolationForest:
@@ -53,3 +56,22 @@ def predict_anomalies(
     predictions = model.predict(df)
     scores = model.decision_function(df)
     return predictions, scores
+
+
+def save_model(
+    model: IsolationForest,
+    path: str | Path = "models/isolation_forest.joblib",
+    context: dict | None = None,
+) -> Path:
+    """Eğitilmiş IsolationForest modelini ve bağlamsal referansı joblib ile kaydeder."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump({"model": model, "context": context}, target)
+    return target
+
+
+def load_model(
+    path: str | Path = "models/isolation_forest.joblib",
+) -> dict:
+    """Kaydedilmiş model ve bağlamsal referans sözlüğünü yükler."""
+    return joblib.load(Path(path))
